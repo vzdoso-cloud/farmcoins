@@ -1,0 +1,94 @@
+repeat task.wait() until game:IsLoaded()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+local hum = char:WaitForChild("Humanoid")
+
+player.CharacterAdded:Connect(function(c)
+	char = c
+	hrp = c:WaitForChild("HumanoidRootPart")
+	hum = c:WaitForChild("Humanoid")
+end)
+
+local enabled = false
+local coinRange = 10000
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FarmCoinsGUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame", gui)
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.Position = UDim2.fromScale(0.5, 0.55)
+frame.Size = UDim2.fromScale(0.46, 0.24)
+frame.BackgroundColor3 = Color3.fromRGB(140, 25, 20)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 30)
+
+local title = Instance.new("TextLabel", frame)
+title.AnchorPoint = Vector2.new(0.5, 0.5)
+title.Position = UDim2.fromScale(0.5, 0.35)
+title.Size = UDim2.fromScale(0.9, 0.3)
+title.BackgroundTransparency = 1
+title.Text = "Farm Coins"
+title.Font = Enum.Font.GothamBlack
+title.TextScaled = true
+title.TextColor3 = Color3.fromRGB(255, 215, 150)
+
+local button = Instance.new("TextButton", frame)
+button.AnchorPoint = Vector2.new(0.5, 0.5)
+button.Position = UDim2.fromScale(0.5, 0.75)
+button.Size = UDim2.fromScale(0.88, 0.35)
+button.Text = "▶ START"
+button.Font = Enum.Font.GothamBold
+button.TextScaled = true
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.BackgroundColor3 = Color3.fromRGB(255, 120, 40)
+button.BorderSizePixel = 0
+Instance.new("UICorner", button).CornerRadius = UDim.new(0, 24)
+
+button.MouseButton1Click:Connect(function()
+	enabled = not enabled
+
+	if enabled then
+		button.Text = "■ STOP"
+		button.BackgroundColor3 = Color3.fromRGB(220, 60, 40)
+		hum.WalkSpeed = 0
+		hum.JumpPower = 0
+		hum.AutoRotate = false
+	else
+		button.Text = "▶ START"
+		button.BackgroundColor3 = Color3.fromRGB(255, 120, 40)
+		hum.WalkSpeed = 16
+		hum.JumpPower = 50
+		hum.AutoRotate = true
+	end
+end)
+
+local picked = {}
+
+RunService.Heartbeat:Connect(function()
+	if not enabled or not hrp then return end
+
+	for _, v in ipairs(workspace:GetDescendants()) do
+		if v:IsA("BasePart") and v.Name:lower():find("coin") then
+			if not picked[v] and (v.Position - hrp.Position).Magnitude <= coinRange then
+				picked[v] = true
+				v.CanCollide = false
+				v.Anchored = true
+				firetouchinterest(hrp, v, 0)
+				firetouchinterest(hrp, v, 1)
+				task.delay(0.1, function()
+					picked[v] = nil
+				end)
+			end
+		end
+	end
+end)
